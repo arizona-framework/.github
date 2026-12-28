@@ -32,6 +32,17 @@ What the repositories of this organization share.
 
 - `.github/actions/check-doc-links`: fails if a link between built HTML pages leads nowhere. For Gleam, whose
   `gleam docs build` doesn't check it.
+- `.github/actions/check-coverage`: runs the tests and the coverage gate of a repository that uses rebar3, by default with
+  `rebar3 precommit`. If the coverage is too low, it marks each line that no test reached on its file and lists them on
+  the page of the run. If anything fails, it keeps the test logs and the coverage report for 14 days. The minimum stays
+  in `rebar.config`:
+
+  ```yaml
+  - uses: arizona-framework/.github/.github/actions/check-coverage@<commit> # main
+    with:
+      command: make eunit ct cover
+  ```
+
 - `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/FUNDING.yml`, `.github/pull_request_template.md` and
   `.github/ISSUE_TEMPLATE`: GitHub shows them for every repository that has none of its own. A repository with one issue
   template of its own gets none of these.
