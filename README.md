@@ -25,6 +25,11 @@ What the repositories of this organization share.
         bot-private-key: ${{ secrets.ARIZONA_BOT_PRIVATE_KEY }}
   ```
 
+- `.github/actions/check-package`: builds the Hex package in CI, without a login and without publishing. It fails if the
+  README, the license or a source file is missing, or if the package holds something else. A repository uses it after
+  its docs step. That one fails on a warning by itself: `{warnings_as_errors, true}` in the `ex_doc` settings of
+  `rebar.config`, or `mix docs --warnings-as-errors`.
+
 - `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/FUNDING.yml`, `.github/pull_request_template.md` and
   `.github/ISSUE_TEMPLATE`: GitHub shows them for every repository that has none of its own. A repository with one issue
   template of its own gets none of these.

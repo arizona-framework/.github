@@ -1,0 +1,28 @@
+---
+name: Check the Hex package
+description: >-
+  Builds the package as the Hex step does, without a login and without
+  publishing, and checks which files it holds. The docs are checked by the docs
+  step before it.
+
+inputs:
+  build:
+    description: The command that builds the package
+    default: rebar3 hex build package
+  package:
+    description: Where the command puts the package, a pattern for one file
+    default: _build/default/lib/*/hex/*.tar
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BUILD: ${{ inputs.build }}
+        PACKAGE: ${{ inputs.package }}
+      run: |
+        # A restored build may hold an older package. PACKAGE is a pattern.
+        # shellcheck disable=SC2086
+        rm -f -- ${PACKAGE}
+        bash -euo pipefail -c "${BUILD}"
+        python3 "${GITHUB_ACTION_PATH}/check_package.py" "${PACKAGE}"
