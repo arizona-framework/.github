@@ -61,15 +61,6 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-otp-(?<compatibility>\\d+))?$"
     },
     {
-      "description": "Our own repositories by commit, such as Arizona in arizona_markdown and arizona_website: once a week, not after every merge",
-      "matchDatasources": [
-        "git-refs"
-      ],
-      "schedule": [
-        "* 0-6 * * 1"
-      ]
-    },
-    {
       "description": "The regex manager below reads Hex packages and plugins alike. This manager would read the packages a second time and write \"== 1.2.3\", so it only keeps git refs.",
       "matchManagers": [
         "rebar"
@@ -85,6 +76,52 @@
         "https://github.com/williamthome/**"
       ],
       "enabled": false
+    },
+    {
+      "description": "Give a hijacked third-party release time to be found and pulled before a pull request runs it. Our own packages don't wait, and security updates never do (Renovate's default).",
+      "matchDatasources": [
+        "npm",
+        "hex"
+      ],
+      "matchPackageNames": [
+        "!@arizona-framework/*"
+      ],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "rebar3 3.27.0 could not log in to Hex with rebar3_hex 7.3.0, and CI can't see such a thing",
+      "matchPackageNames": [
+        "rebar",
+        "rebar3",
+        "erlang/rebar3",
+        "rebar3_hex"
+      ],
+      "prBodyNotes": [
+        "Before you merge a new rebar3 or rebar3_hex: run `rebar3 hex owner list rebar3_hex` with it. It must not crash, as publishing uses the same login."
+      ]
+    },
+    {
+      "description": "Our own repositories by commit, such as Arizona in arizona_website: once a week, not after every merge. In a group of their own, as a shared one would not keep to this schedule.",
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "matchPackageNames": [
+        "https://github.com/arizona-framework/**"
+      ],
+      "groupName": "arizona-framework commits",
+      "schedule": [
+        "* 0-6 * * 1"
+      ]
+    },
+    {
+      "description": "The same for the shared workflow, whose hash changes with every commit to this repository",
+      "matchPackageNames": [
+        "arizona-framework/.github"
+      ],
+      "groupName": "arizona-framework commits",
+      "schedule": [
+        "* 0-6 * * 1"
+      ]
     },
     {
       "description": "Our own packages, in a pull request of their own as soon as they are out",
@@ -151,6 +188,17 @@
       "datasourceTemplate": "github-tags",
       "depNameTemplate": "arizona-framework/arizona",
       "versioningTemplate": "semver"
+    },
+    {
+      "description": "Match Python tools in package.json scripts, such as \"uvx yamllint@1.2.3\"",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)package\\.json$/"
+      ],
+      "matchStrings": [
+        "uvx (?<depName>[\\w-]+)@(?<currentValue>\\d[\\w.]*)"
+      ],
+      "datasourceTemplate": "pypi"
     }
   ]
 }
