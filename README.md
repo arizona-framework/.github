@@ -13,7 +13,17 @@ What the repositories of this organization share.
   ```
 
 - `.github/workflows/rebar-lock.yml`: updates `rebar.lock` on Renovate's pull requests. A repository calls it by commit
-  hash. GitHub holds CI for the commit it pushes until a maintainer clicks "Approve workflows to run".
+  hash. The commit is arizona-bot's, so CI starts by itself. The repository needs access to the arizona-bot app, to the
+  secret `ARIZONA_BOT_PRIVATE_KEY` and to the variable `ARIZONA_BOT_APP_ID`, and passes the key by name:
+
+  ```yaml
+  jobs:
+    rebar-lock:
+      name: Update rebar.lock
+      uses: arizona-framework/.github/.github/workflows/rebar-lock.yml@<commit> # main
+      secrets:
+        bot-private-key: ${{ secrets.ARIZONA_BOT_PRIVATE_KEY }}
+  ```
 
 - `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/FUNDING.yml`, `.github/pull_request_template.md` and
   `.github/ISSUE_TEMPLATE`: GitHub shows them for every repository that has none of its own. A repository with one issue
