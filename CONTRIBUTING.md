@@ -47,13 +47,14 @@ be tested.
 
 ### Code Style
 
-- do not introduce trailing whitespace
+- format the code before you commit: `rebar3 fmt` for Erlang, `mix format` for Elixir, `gleam format` for Gleam
+- elsewhere, such as in Kotlin, Swift and Rust, indent with 4 spaces, not tabs, and leave no trailing whitespace
 - write small functions whenever possible, and use descriptive names for functions and variables
 - comment tricky or non-obvious decisions made to explain their rationale
 
 In Erlang code:
 
-- format with `erlfmt`: 4-space indentation, and a 100-character soft line limit
+- `erlfmt` enforces 4-space indentation and a 100-character soft line limit
 - prefer modern OTP idioms: sigils for binary literals (`~"..."`), triple-quoted multi-line strings (`"""..."""`),
   `maybe` expressions for nested case chains, body recursion (cons on the way out) over `lists:reverse(Acc)`, binary keys
   for wire-derived data (no `binary_to_atom` on parsed names)
