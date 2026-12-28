@@ -30,6 +30,8 @@ What the repositories of this organization share.
   its docs step. That one fails on a warning by itself: `{warnings_as_errors, true}` in the `ex_doc` settings of
   `rebar.config`, or `mix docs --warnings-as-errors`.
 
+- `.github/actions/check-doc-links`: fails if a link between built HTML pages leads nowhere. For Gleam, whose
+  `gleam docs build` doesn't check it.
 - `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/FUNDING.yml`, `.github/pull_request_template.md` and
   `.github/ISSUE_TEMPLATE`: GitHub shows them for every repository that has none of its own. A repository with one issue
   template of its own gets none of these.
