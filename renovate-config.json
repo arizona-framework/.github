@@ -1,0 +1,133 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "What every repository of arizona-framework shares",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":pinDevDependencies",
+    ":pinDigestsDisabled"
+  ],
+  "gitIgnoredAuthors": [
+    "174219110+arizona-bot[bot]@users.noreply.github.com",
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  "packageRules": [
+    {
+      "matchFileNames": [
+        ".github/**/*.yml",
+        ".tool-versions"
+      ],
+      "groupName": "dev tools"
+    },
+    {
+      "matchFileNames": [
+        "**/rebar.config"
+      ],
+      "groupName": "rebar.config deps"
+    },
+    {
+      "matchFileNames": [
+        "**/package.json"
+      ],
+      "groupName": "package.json deps"
+    },
+    {
+      "matchManagers": [
+        "mix"
+      ],
+      "groupName": "mix deps"
+    },
+    {
+      "enabled": false,
+      "matchPackageNames": [
+        "minimum_otp_vsn{/,}**"
+      ]
+    },
+    {
+      "description": "Node: only even majors get long-term support. Raise the bound when the next one has it.",
+      "matchDatasources": [
+        "node-version"
+      ],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "Keep the OTP release that an Elixir build is made for",
+      "matchManagers": [
+        "asdf"
+      ],
+      "matchDepNames": [
+        "elixir"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-otp-(?<compatibility>\\d+))?$"
+    },
+    {
+      "description": "Our own repositories by commit, such as Arizona in arizona_markdown and arizona_website: once a week, not after every merge",
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "schedule": [
+        "* 0-6 * * 1"
+      ]
+    },
+    {
+      "description": "The regex manager below reads Hex packages and plugins alike. This manager would read the packages a second time and write \"== 1.2.3\", so it only keeps git refs.",
+      "matchManagers": [
+        "rebar"
+      ],
+      "matchDatasources": [
+        "hex"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "These refs are on a branch of a fork; Renovate would follow the fork's default branch.",
+      "matchPackageNames": [
+        "https://github.com/williamthome/**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Our own packages, in a pull request of their own as soon as they are out",
+      "matchDatasources": [
+        "hex"
+      ],
+      "matchPackageNames": [
+        "arizona",
+        "arizona_**",
+        "roadrunner",
+        "roadrunner_**",
+        "wisp_roadrunner"
+      ],
+      "groupName": "arizona-framework packages",
+      "minimumReleaseAge": null,
+      "schedule": [
+        "at any time"
+      ],
+      "prPriority": 10
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Match versions (per datasource and depName) in .github/**/*.yml",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/.*\\.yml$/"
+      ],
+      "matchStrings": [
+        "# renovate datasource: (?<datasource>[^,]+), depName: (?<depName>[^\\n]+)\\n.+?(?<currentValue>v?\\d+(\\.\\d+(\\.\\d+)?)?(-[^\\n]+)?)\\n"
+      ]
+    },
+    {
+      "description": "Match versions in rebar.config",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)rebar\\.config$/"
+      ],
+      "datasourceTemplate": "hex",
+      "matchStrings": [
+        "{(?<depName>[^,]+), \"(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\""
+      ],
+      "versioningTemplate": "semver"
+    }
+  ]
+}
