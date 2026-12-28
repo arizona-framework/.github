@@ -128,6 +128,29 @@
         "{(?<depName>[^,]+), \"(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\""
       ],
       "versioningTemplate": "semver"
+    },
+    {
+      "description": "Match versions (per datasource and depName) in scripts",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^scripts/.*\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate datasource: (?<datasource>[^,]+), depName: (?<depName>[^\\n]+)\\n\\w+=\"(?<currentValue>[^\"]+)\"\\n"
+      ]
+    },
+    {
+      "description": "The arizona release that a native client is built and tested against",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.arizona-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "github-tags",
+      "depNameTemplate": "arizona-framework/arizona",
+      "versioningTemplate": "semver"
     }
   ]
 }
