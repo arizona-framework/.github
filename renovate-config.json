@@ -38,6 +38,15 @@
       "groupName": "mix deps"
     },
     {
+      "description": "Keep an exact version plain, \"1.2.3\". Hex's own versioning would write \"== 1.2.3\".",
+      "matchManagers": [
+        "mix",
+        "gleam"
+      ],
+      "matchCurrentValue": "/^\\d/",
+      "versioning": "semver"
+    },
+    {
       "enabled": false,
       "matchPackageNames": [
         "minimum_otp_vsn{/,}**"
