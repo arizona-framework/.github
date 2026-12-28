@@ -10,6 +10,7 @@ special about it is in the `CONTRIBUTING.md` of its own repository.
    1. [Code Style](#code-style)
    1. [Committing your changes](#committing-your-changes)
    1. [Pull requests and branching](#pull-requests-and-branching)
+   1. [Breaking changes](#breaking-changes)
 
 ## License
 
@@ -77,3 +78,12 @@ All fixes end up requiring a +1 from one or more of the project's maintainers.
 
 During the review process, you may be asked to correct or edit a few things before it is merged. Do send edits as
 individual commits to allow for gradual and partial reviews to be done by reviewers.
+
+### Breaking changes
+
+A change is breaking if code, options or answers that worked before now behave differently: a function that returns
+something else, an option that is gone, a request that is refused now or gets another status. A fix can be breaking too.
+
+Say so in the pull request, and describe who is affected and what they have to change. Maintainers add the label
+"breaking change". Such a change goes into the next minor version (`0.18.0`), not into a patch release (`0.17.x`), as
+many applications take patch releases without reading the notes. A security fix may be an exception.
