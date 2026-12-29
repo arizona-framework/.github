@@ -1,0 +1,11 @@
+---
+name: Write the version of the tag
+description: >-
+  Puts the tag's version into src/*.app.src in place of `semver`, in the job's
+  checkout only, as hexpm/release-action wants to read a version there.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"${GITHUB_ACTION_PATH}/write_version.sh"'
