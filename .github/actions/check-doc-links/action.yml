@@ -15,4 +15,4 @@ runs:
     - shell: bash
       env:
         FOLDER: ${{ inputs.folder }}
-      run: python3 "${GITHUB_ACTION_PATH}/check_doc_links.py" "${FOLDER}"
+      run: python3 "${GITHUB_ACTION_PATH}/check_doc_links.py" "${FOLDER:?}"

@@ -29,7 +29,7 @@ for action in "${actions[@]}"; do
       echo "${action}: ${script} is not there, or can't be run"
       failed=1
     }
-  done < <(grep -oP '\$\{GITHUB_ACTION_PATH\}/\K[^" ]+' "${action}")
+  done < <(grep -oP '\$\{?GITHUB_ACTION_PATH\}?/\K[^" ]+' "${action}")
 done
 echo "${#actions[@]} actions checked"
 exit "${failed}"
