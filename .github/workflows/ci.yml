@@ -1,0 +1,83 @@
+---
+name: CI
+
+# Every repository of arizona-framework calls the actions and workflows here.
+"on":
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - "**"
+  workflow_dispatch: {}
+  merge_group:
+
+concurrency:
+  group: ${{github.workflow}}-${{github.ref}}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+
+    runs-on: ubuntu-26.04
+
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run each test_*.py
+        run: |
+          mapfile -t tests < <(git ls-files '.github/actions/**/test_*.py')
+          [ "${#tests[@]}" -gt 0 ]
+          failed=0
+          for test in "${tests[@]}"; do
+            echo "== ${test}"
+            (cd "$(dirname "${test}")" && python3 -B -m unittest "$(basename "${test}")") || failed=1
+          done
+          exit "${failed}"
+
+  lint:
+    name: Lint
+
+    runs-on: ubuntu-26.04
+
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The archive must carry actionlint's own build attestation for this very tag,
+      # which needs no checksum here to update beside the version.
+      - name: Install actionlint
+        env:
+          GH_TOKEN: ${{github.token}}
+        run: |
+          # renovate datasource: github-tags, depName: rhysd/actionlint
+          version=v1.7.12
+          archive=actionlint_${version#v}_linux_amd64.tar.gz
+          url=https://github.com/rhysd/actionlint/releases/download
+          cd "${RUNNER_TEMP}"
+          curl -fsSL -o "${archive}" "${url}/${version}/${archive}"
+          gh attestation verify "${archive}" \
+            --repo rhysd/actionlint \
+            --signer-workflow rhysd/actionlint/.github/workflows/release.yaml \
+            --source-ref "refs/tags/${version}"
+          mkdir actionlint-bin
+          tar xzf "${archive}" -C actionlint-bin actionlint
+          echo "${RUNNER_TEMP}/actionlint-bin" >> "${GITHUB_PATH}"
+
+      # With shellcheck on the runner it reads the workflows' scripts too.
+      - name: Check the workflows
+        run: actionlint
+
+      - name: Check the shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck

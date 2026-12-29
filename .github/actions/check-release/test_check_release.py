@@ -20,13 +20,13 @@ CONFIG = b'{deps, [{fs, "~> 1.0"}, {arizona, "0.6.0"}]}.\n'
 FILES = {"rebar.config": CONFIG, "src/demo.erl": b"-module(demo).\n", "src/demo.app.src": PACKED_APP}
 
 
-def metadata(version="1.0.0", fs="~> 1.0", name="demo", extra=""):
+def metadata(version="1.0.0", fs="~> 1.0", name="demo", app="demo", tool="rebar3", repository="hexpm", extra=""):
     return f"""{{<<"name">>,<<"{name}">>}}.
-{{<<"app">>,<<"demo">>}}.
+{{<<"app">>,<<"{app}">>}}.
 {{<<"version">>,<<"{version}">>}}.
-{{<<"build_tools">>,[<<"rebar3">>]}}.
+{{<<"build_tools">>,[<<"{tool}">>]}}.
 {{<<"requirements">>,[{{<<"fs">>,[{{<<"app">>,<<"fs">>}},{{<<"optional">>,false}},
-  {{<<"requirement">>,<<"{fs}">>}}]}}]}}.
+  {{<<"requirement">>,<<"{fs}">>}},{{<<"repository">>,<<"{repository}">>}}]}}]}}.
 {extra}"""
 
 
@@ -44,10 +44,11 @@ def tar(files, mode="w", link=None):
     return out.getvalue()
 
 
-def package(files=None, meta=None, link=None):
+def package(files=None, meta=None, link=None, parts=None):
     contents = gzip.compress(tar(files or FILES, link=link))
     meta = (meta or metadata()).encode()
-    return tar({"VERSION": b"3", "CHECKSUM": b"x", "metadata.config": meta, "contents.tar.gz": contents})
+    outer = {"VERSION": b"3", "CHECKSUM": b"x", "metadata.config": meta, "contents.tar.gz": contents}
+    return tar(outer | (parts or {}))
 
 
 class Hex(http.server.BaseHTTPRequestHandler):
@@ -124,9 +125,16 @@ class Test(unittest.TestCase):
             "differs from the tag: src/demo.erl": package(FILES | {"src/demo.erl": b"evil"}),
             "not in the tag: src/more.erl": package(FILES | {"src/more.erl": b""}),
             "more than the version": package(FILES | {"src/demo.app.src": app}),
+            "more than the version differs from the tag: src/demo.app.src": package(
+                FILES | {"src/demo.app.src": PACKED_APP.replace(b"1.0.0", b"1.0.1")}
+            ),
             "not a plain file": package(link="src/link"),
             "doesn't name the dependency fs >= 0": package(meta=metadata(fs=">= 0")),
+            "doesn't name the dependency fs ~> 1.0": package(meta=metadata(repository="other")),
             "the package is other": package(meta=metadata(name="other")),
+            "the package is demo with the application other": package(meta=metadata(app="other")),
+            "unexpected build tools": package(meta=metadata(tool="make")),
+            "unexpected parts": package(parts={"more": b""}),
             "the package is 1.0.1": package(meta=metadata(version="1.0.1")),
             "stands twice": package(meta=metadata(extra='{<<"app">>,<<"demo">>}.')),
         }.items():
