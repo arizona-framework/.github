@@ -32,6 +32,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # The tests of check-coverage run a real rebar3.
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24
+        with:
+          version-type: strict
+          version-file: .tool-versions
+
       - name: Run each test_*.py
         run: |
           mapfile -t tests < <(git ls-files '.github/actions/**/test_*.py')
@@ -42,6 +48,28 @@ jobs:
             (cd "$(dirname "${test}")" && python3 -B -m unittest "$(basename "${test}")") || failed=1
           done
           exit "${failed}"
+
+      # The tests call the scripts. This goes the way of a repository, through each
+      # `action.yml`, with a small project beside the checkout's own files.
+      - name: Make a small project
+        run: |
+          mkdir src test pages
+          echo '{cover_enabled, true}.' > rebar.config
+          echo '{application, demo, [{vsn, "1.0.0"}, {applications, [kernel, stdlib]}]}.' > src/demo.app.src
+          printf '%s\n' '-module(demo).' '-export([one/0]).' 'one() -> 1.' > src/demo.erl
+          printf '%s\n' '-module(demo_tests).' '-include_lib("eunit/include/eunit.hrl").' \
+            'one_test() -> ?assertEqual(1, demo:one()).' > test/demo_tests.erl
+          echo '<p id="here"><a href="#here">' > pages/index.html
+
+      - name: Use check-coverage
+        uses: ./.github/actions/check-coverage
+        with:
+          command: rebar3 do eunit --cover, cover --min_coverage=100
+
+      - name: Use check-doc-links
+        uses: ./.github/actions/check-doc-links
+        with:
+          folder: pages
 
   lint:
     name: Lint
@@ -78,6 +106,9 @@ jobs:
       # With shellcheck on the runner it reads the workflows' scripts too.
       - name: Check the workflows
         run: actionlint
+
+      - name: Check the actions
+        run: .github/lint_actions.sh
 
       - name: Check the shell scripts
         run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shellcheck
