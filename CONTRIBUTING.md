@@ -86,4 +86,4 @@ something else, an option that is gone, a request that is refused now or gets an
 
 Say so in the pull request, and describe who is affected and what they have to change. Maintainers add the label
 "breaking change". Such a change goes into the next minor version (`0.18.0`), not into a patch release (`0.17.x`), as
-many applications take patch releases without reading the notes. A security fix may be an exception.
+many applications take patch releases without reading the notes.
