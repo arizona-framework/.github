@@ -1,0 +1,28 @@
+---
+name: Check a release
+description: >-
+  Builds the package of the tag that is checked out and compares it with the
+  tag, and with Hex if it is there already. Writes its SHA-256 into the run's
+  summary, for the person who approves the release on hex.pm.
+
+inputs:
+  build:
+    description: The command that builds the package
+    required: true
+  package:
+    description: Where the command puts the package, a pattern for one file
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BUILD: ${{ inputs.build }}
+        PACKAGE: ${{ inputs.package }}
+      run: |
+        bash -euo pipefail -c "${BUILD}"
+        python3 "${GITHUB_ACTION_PATH}/../check-package/check_package.py" "${PACKAGE}"
+        # PACKAGE is a pattern; the check above has seen that it matches one file.
+        # shellcheck disable=SC2086
+        python3 "${GITHUB_ACTION_PATH}/check_release.py" ${PACKAGE}
