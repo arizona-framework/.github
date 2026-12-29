@@ -1,0 +1,130 @@
+---
+name: Publish to Hex
+
+# Hands the package of a tag to Hex with Hex's own action. Hex holds it until
+# somebody of the organization approves it with 2FA. A repository calls this from
+# its own `publish-hex.yml`, on `release: published` and `workflow_dispatch`.
+# Started on a branch it is a rehearsal, which can't publish.
+#
+# Hex checks the calling workflow and not which commit of this one it calls, so
+# a pull request that moves that commit is read before it is merged.
+"on":
+  workflow_call:
+    inputs:
+      rebar-profile:
+        description: The rebar3 profile that the docs need, if any
+        type: string
+        default: ""
+      build:
+        description: The command that builds the package
+        type: string
+        default: rebar3 hex build package
+      package:
+        description: Where it puts the package, a pattern for one file
+        type: string
+        default: _build/*/lib/*/hex/*.tar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-hex-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REBAR_PROFILE: ${{ inputs.rebar-profile }}
+
+jobs:
+  check:
+    name: Check
+
+    runs-on: ubuntu-26.04
+
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No cache in either job: a leftover module would land in the docs.
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24
+        with:
+          version-type: strict
+          version-file: .tool-versions
+
+      - uses: arizona-framework/.github/.github/actions/write-version@2db0afc889967fddce111daf16ca5b397f1d8aa7 # main
+
+      - uses: arizona-framework/.github/.github/actions/check-release@2db0afc889967fddce111daf16ca5b397f1d8aa7 # main
+        with:
+          build: ${{ inputs.build }}
+          package: ${{ inputs.package }}
+
+      # Builds the docs too, so a fault in them shows before anything is uploaded.
+      - uses: hexpm/release-action@b3e37c8d7e5cee09efaba8eb122ec02d9fff67a3 # v1.1.0
+        with:
+          tag-prefix: ""
+          tag: "false"
+          github-release: "false"
+          dry-run: "true"
+
+  # Can publish, so it holds no key and every action is pinned to a commit.
+  # GitHub lets only tags into the environment.
+  publish:
+    name: Publish
+
+    needs: check
+
+    if: github.ref_type == 'tag'
+
+    runs-on: ubuntu-26.04
+
+    timeout-minutes: 20
+
+    environment: hex
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24
+        with:
+          version-type: strict
+          version-file: .tool-versions
+
+      - uses: arizona-framework/.github/.github/actions/write-version@2db0afc889967fddce111daf16ca5b397f1d8aa7 # main
+
+      - id: release
+        uses: hexpm/release-action@b3e37c8d7e5cee09efaba8eb122ec02d9fff67a3 # v1.1.0
+        with:
+          tag-prefix: ""
+          tag: "false"
+          github-release: "false"
+          # Ends while Hex holds the package.
+          wait: "false"
+
+      # The action is green too when Hex doesn't hold the package but publishes it.
+      - name: Check that Hex holds it
+        if: steps.release.outputs.released == 'true'
+        env:
+          PACKAGE: ${{ github.event.repository.name }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          url="https://hex.pm/api/packages/${PACKAGE}/releases/${VERSION}"
+          status=$(curl --silent --show-error --retry 3 --output /dev/null --write-out '%{http_code}' "${url}")
+          case "${status}" in
+            404) echo "Waiting for approval: https://hex.pm/dashboard/staged-releases" >> "${GITHUB_STEP_SUMMARY}" ;;
+            200)
+              echo "::error::${PACKAGE} ${VERSION} is public already. If nobody has just approved it, turn on Staged publishing for the package on hex.pm; an owner can revert the release within an hour."
+              exit 1
+              ;;
+            *)
+              echo "::error::Hex answered ${status} when asked whether ${PACKAGE} ${VERSION} is held. Look at https://hex.pm/dashboard/staged-releases"
+              exit 1
+              ;;
+          esac
