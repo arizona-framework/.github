@@ -172,7 +172,7 @@ def app_without_version(source, path):
 def check(files, metadata, name, version, root="."):
     """What the package says must be what the tag says."""
     if metadata.get("name") != name or metadata.get("app") != name:
-        raise Failed(f"the package is {metadata.get('name')}, this repository {name}")
+        raise Failed(f"the package is {metadata.get('name')} with the application {metadata.get('app')}, not {name}")
     if metadata.get("version") != version:
         raise Failed(f"the package is {metadata.get('version')}, the tag {version}")
 
